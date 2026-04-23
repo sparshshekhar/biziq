@@ -1,0 +1,41 @@
+export async function parsePDF(buffer: Buffer): Promise<string> {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const pdfParse = require("pdf-parse");
+  const data = await pdfParse(buffer);
+  return data.text;
+}
+
+export async function parseCSV(buffer: Buffer): Promise<string> {
+  const content = buffer.toString("utf-8");
+  const lines = content.split("\n").filter((line) => line.trim());
+
+  if (lines.length === 0) return "";
+
+  const headers = lines[0].split(",").map((h) => h.trim());
+  const rows = lines.slice(1);
+
+  let text = `This document contains ${rows.length} records with fields: ${headers.join(", ")}.\n\n`;
+
+  rows.slice(0, 100).forEach((row, i) => {
+    const values = row.split(",").map((v) => v.trim());
+    const record = headers
+      .map((h, j) => `${h}: ${values[j] ?? "N/A"}`)
+      .join(", ");
+    text += `Record ${i + 1}: ${record}\n`;
+  });
+
+  return text;
+}
+
+export async function parseFile(
+  buffer: Buffer,
+  fileType: string,
+): Promise<string> {
+  if (fileType === "application/pdf" || fileType.includes("pdf")) {
+    return parsePDF(buffer);
+  }
+  if (fileType === "text/csv" || fileType.includes("csv")) {
+    return parseCSV(buffer);
+  }
+  throw new Error(`Unsupported file type: ${fileType}`);
+}
