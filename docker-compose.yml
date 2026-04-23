@@ -1,0 +1,16 @@
+version: "3.8"
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: biziq-db
+    environment:
+      POSTGRES_USER: biziq_user
+      POSTGRES_PASSWORD: biziq_pass
+      POSTGRES_DB: biziq_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - biziq_postgres_data:/var/lib/postgresql/data
+
+volumes:
+  biziq_postgres_data:
