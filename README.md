@@ -1,36 +1,128 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# BizIQ — AI Business Intelligence Platform
 
-## Getting Started
+> Upload your business documents and chat with them using AI. Built with Next.js, TypeScript, PostgreSQL + pgvector, and Groq LLaMA 3.
 
-First, run the development server:
+![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?style=flat&logo=typescript&logoColor=white)
+![Next.js](https://img.shields.io/badge/Next.js-000000?style=flat&logo=next.js&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-316192?style=flat&logo=postgresql&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-2496ED?style=flat&logo=docker&logoColor=white)
 
+## What is BizIQ?
+
+BizIQ lets businesses upload PDF reports and CSV data files, then ask questions about them in plain English. The AI finds the most relevant parts of your documents and generates accurate, cited answers.
+
+**Example:** Upload your sales CSV → Ask "Which product had the highest revenue in Q3?" → Get an instant AI answer with the source cited.
+
+## Features
+
+- 🔐 Full authentication — signup, login, JWT cookies, protected routes
+- 📄 Upload PDF and CSV files
+- 🧠 RAG pipeline — chunk → embed → store → semantic search
+- 💬 AI chat powered by Groq LLaMA 3.3 70B
+- 📍 Source citations — every answer shows which document it came from
+- 🗑️ Document management — upload and delete documents
+- 📊 Dashboard with live stats
+- 🔒 Per-user data isolation — users only see their own documents
+
+## Tech Stack
+
+| Layer | Technology |
+|-------|-----------|
+| Frontend | Next.js 14, TypeScript, Tailwind CSS, shadcn/ui |
+| Backend | Next.js API Routes, Node.js |
+| Database | PostgreSQL + pgvector |
+| AI Model | Groq LLaMA 3.3 70B |
+| Embeddings | HuggingFace sentence-transformers/all-MiniLM-L6-v2 |
+| Auth | JWT + bcrypt |
+| DevOps | Docker, AWS (EC2, RDS, S3) |
+
+## How the RAG Pipeline Works
+
+PDF/CSV Upload
+↓
+Parse & Extract Text
+↓
+Split into 500-word chunks
+↓
+Generate 384-dim embeddings (HuggingFace)
+↓
+Store in PostgreSQL + pgvector
+↓
+User asks a question
+↓
+Embed the question
+↓
+Find top 5 similar chunks (cosine similarity)
+↓
+Send chunks + question to Groq LLaMA 3
+↓
+Return answer with source citations
+
+
+## Running Locally
+
+### Prerequisites
+- Node.js 18+
+- Docker Desktop
+
+### Setup
+
+1. Clone the repo
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+git clone https://github.com/sparshshekhar/biziq.git
+cd biziq
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+2. Install dependencies
+```bash
+npm install
+```
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+3. Create `.env.local` in the root
+```env
+DATABASE_URL=postgresql://biziq_user:biziq_pass@localhost:5432/biziq_db
+JWT_SECRET=your-secret-key
+GROQ_API_KEY=your-groq-key
+HUGGINGFACE_API_KEY=your-hf-key
+NEXT_PUBLIC_APP_URL=http://localhost:3001
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+4. Start the database
+```bash
+docker-compose up -d
+```
 
-## Learn More
+5. Run the app
+```bash
+npm run dev
+```
 
-To learn more about Next.js, take a look at the following resources:
+6. Open `http://localhost:3001`
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Project Structure
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+src/
+├── app/
+│   ├── (auth)/          # Login & signup pages
+│   ├── (dashboard)/     # Protected dashboard pages
+│   │   ├── dashboard/   # Main dashboard + stats
+│   │   ├── upload/      # File upload interface
+│   │   └── chat/        # AI chat interface
+│   └── api/             # Backend API routes
+│       ├── auth/        # signup, login, logout, me
+│       ├── documents/   # upload, list, delete
+│       └── chat/        # AI chat endpoint
+├── lib/
+│   ├── db.ts            # PostgreSQL connection
+│   ├── embeddings.ts    # HuggingFace embeddings + chunking
+│   ├── groq.ts          # Groq LLM client
+│   ├── parser.ts        # PDF + CSV parsing
+│   └── search.ts        # pgvector semantic search
+├── middleware/
+│   └── auth.ts          # JWT verification
+└── types/
+└── index.ts         # TypeScript interfaces
 
-## Deploy on Vercel
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Live Demo
+🚀 Deployed on AWS — coming soon
