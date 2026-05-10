@@ -1,22 +1,15 @@
 export async function parsePDF(buffer: Buffer): Promise<string> {
-  const pdfjsLib = await import("pdfjs-dist/legacy/build/pdf.mjs");
-  pdfjsLib.GlobalWorkerOptions.workerSrc = "";
+  const { extractText } = await import("unpdf");
 
-  const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(buffer) });
-  const pdf = await loadingTask.promise;
+  const { text } = await extractText(new Uint8Array(buffer), {
+    mergePages: true,
+  });
 
-  let fullText = "";
-
-  for (let i = 1; i <= pdf.numPages; i++) {
-    const page = await pdf.getPage(i);
-    const textContent = await page.getTextContent();
-    const pageText = textContent.items
-      .map((item: any) => ("str" in item ? item.str : ""))
-      .join(" ");
-    fullText += pageText + "\n";
+  if (!text || text.length < 20) {
+    throw new Error("Could not extract text from this PDF");
   }
 
-  return fullText;
+  return text;
 }
 
 export async function parseCSV(buffer: Buffer): Promise<string> {
