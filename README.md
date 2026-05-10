@@ -125,4 +125,4 @@ src/
 
 
 ## Live Demo
-🚀 Deployed on AWS — coming soon
+🚀 Live on AWS EC2: http://13.234.59.69:3000
