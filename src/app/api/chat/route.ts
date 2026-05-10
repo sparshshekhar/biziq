@@ -25,7 +25,8 @@ export async function POST(request: NextRequest) {
     if (relevantChunks.length === 0) {
       return NextResponse.json({
         answer:
-          "I couldn't find any relevant information in your documents. Please upload some documents first, then ask questions about them.",
+          "I couldn't find any relevant information in your documents. Please upload some documents first.",
+        sources: [],
       });
     }
 
@@ -36,7 +37,9 @@ export async function POST(request: NextRequest) {
       )
       .join("\n\n");
 
-    const systemPrompt = `You are BizIQ, an AI business intelligence assistant. 
+    const sources = relevantChunks.map((c) => c.documentName);
+
+    const systemPrompt = `You are BizIQ, an AI business intelligence assistant.
 You help users understand their business data by answering questions based on their uploaded documents.
 
 Here is the relevant context from the user's documents:
@@ -60,7 +63,7 @@ Instructions:
       [payload.userId, "assistant", answer],
     );
 
-    return NextResponse.json({ answer });
+    return NextResponse.json({ answer, sources });
   } catch (error) {
     console.error("Chat error:", error);
     return NextResponse.json(

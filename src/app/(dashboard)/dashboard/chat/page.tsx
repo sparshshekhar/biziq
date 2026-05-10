@@ -9,6 +9,7 @@ import { Card, CardContent } from "@/components/ui/card";
 interface Message {
   role: "user" | "assistant";
   content: string;
+  sources?: string[];
 }
 
 export default function ChatPage() {
@@ -35,7 +36,7 @@ export default function ChatPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           message: userMessage,
-          history: messages,
+          history: messages.map((m) => ({ role: m.role, content: m.content })),
         }),
       });
 
@@ -48,7 +49,11 @@ export default function ChatPage() {
 
       setMessages((prev) => [
         ...prev,
-        { role: "assistant", content: data.answer },
+        {
+          role: "assistant",
+          content: data.answer,
+          sources: data.sources,
+        },
       ]);
     } catch {
       toast.error("Failed to get response. Please try again.");
@@ -78,9 +83,9 @@ export default function ChatPage() {
               </p>
               <div className="mt-4 space-y-2">
                 {[
-                  "What was the highest Nifty 50 value in 2025?",
-                  "Summarize the overall trend of this data",
-                  "Which month had the most trading volume?",
+                  "Summarize my uploaded documents",
+                  "What are the key insights from this data?",
+                  "What skills does the resume mention?",
                 ].map((suggestion) => (
                   <button
                     key={suggestion}
@@ -98,14 +103,28 @@ export default function ChatPage() {
                 key={i}
                 className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}
               >
-                <div
-                  className={`max-w-[80%] rounded-lg px-4 py-2 text-sm ${
-                    msg.role === "user"
-                      ? "bg-black text-white"
-                      : "bg-gray-100 text-gray-900"
-                  }`}
-                >
-                  <p className="whitespace-pre-wrap">{msg.content}</p>
+                <div className={`max-w-[80%] space-y-1`}>
+                  <div
+                    className={`rounded-lg px-4 py-2 text-sm ${
+                      msg.role === "user"
+                        ? "bg-black text-white"
+                        : "bg-gray-100 text-gray-900"
+                    }`}
+                  >
+                    <p className="whitespace-pre-wrap">{msg.content}</p>
+                  </div>
+                  {msg.sources && msg.sources.length > 0 && (
+                    <div className="flex flex-wrap gap-1 px-1">
+                      {[...new Set(msg.sources)].map((source) => (
+                        <span
+                          key={source}
+                          className="text-xs bg-blue-50 text-blue-600 px-2 py-0.5 rounded-full"
+                        >
+                          📄 {source}
+                        </span>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
             ))

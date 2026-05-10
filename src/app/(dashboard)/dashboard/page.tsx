@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { toast } from "sonner";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 
@@ -16,13 +17,43 @@ interface Document {
 export default function DashboardPage() {
   const [documents, setDocuments] = useState<Document[]>([]);
   const [loading, setLoading] = useState(true);
+  const [deleting, setDeleting] = useState<string | null>(null);
 
-  useEffect(() => {
+  async function fetchDocuments() {
     fetch("/api/documents/list")
       .then((res) => res.json())
       .then((data) => setDocuments(data.documents ?? []))
       .finally(() => setLoading(false));
+  }
+
+  useEffect(() => {
+    fetchDocuments();
   }, []);
+
+  async function handleDelete(documentId: string, name: string) {
+    if (!confirm(`Delete "${name}"? This cannot be undone.`)) return;
+    setDeleting(documentId);
+
+    try {
+      const res = await fetch("/api/documents/delete", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ documentId }),
+      });
+
+      if (!res.ok) {
+        toast.error("Failed to delete document");
+        return;
+      }
+
+      toast.success("Document deleted");
+      setDocuments((prev) => prev.filter((d) => d.id !== documentId));
+    } catch {
+      toast.error("Something went wrong");
+    } finally {
+      setDeleting(null);
+    }
+  }
 
   return (
     <div className="space-y-8">
@@ -86,7 +117,7 @@ export default function DashboardPage() {
           <Card>
             <CardContent className="py-12 text-center">
               <p className="text-gray-500 mb-4">
-                No documents yet. Upload your first file to get started.
+                No documents yet. Upload your first file.
               </p>
               <Link href="/dashboard/upload">
                 <Button>Upload a document</Button>
@@ -105,9 +136,18 @@ export default function DashboardPage() {
                       {new Date(doc.created_at).toLocaleDateString()}
                     </p>
                   </div>
-                  <span className="text-xs bg-gray-100 text-gray-600 px-2 py-1 rounded">
-                    {doc.file_type.includes("pdf") ? "PDF" : "CSV"}
-                  </span>
+                  <div className="flex items-center gap-3">
+                    <span className="text-xs bg-gray-100 text-gray-600 px-2 py-1 rounded">
+                      {doc.file_type.includes("pdf") ? "PDF" : "CSV"}
+                    </span>
+                    <button
+                      onClick={() => handleDelete(doc.id, doc.name)}
+                      disabled={deleting === doc.id}
+                      className="text-xs text-red-500 hover:text-red-700 disabled:opacity-50"
+                    >
+                      {deleting === doc.id ? "Deleting..." : "Delete"}
+                    </button>
+                  </div>
                 </CardContent>
               </Card>
             ))}
